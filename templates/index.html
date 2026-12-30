@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HousePrice | ML home value estimates</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set f = request.form %}
+<header>
+  <a class="logo" href="#home">HousePrice</a>
+  <nav><a href="#predict">Estimate</a><a href="#how">How it works</a><a href="#about">About</a><a href="#faq">FAQ</a></nav>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <h1>Know what a home is worth before you negotiate.</h1>
+  <p>Enter eight property details and get an instant estimate from a model trained on real home sales in Ames, Iowa.</p>
+  <a class="btn" href="#predict">Estimate a price</a>
+</section>
+
+<section class="estimator" id="predict">
+  <form action="/predict#predict" method="POST">
+    <h2>Property details</h2>
+    {% for name, label, lo, hi, hint in [
+      ('GrLivArea','Living area (sq ft)',100,10000,'1500'),
+      ('TotalBsmtSF','Basement area (sq ft)',0,10000,'900'),
+      ('OverallQual','Overall quality (1–10)',1,10,'6'),
+      ('YearBuilt','Year built',1870,2010,'1995'),
+      ('FullBath','Full bathrooms',0,5,'2'),
+      ('GarageCars','Garage capacity (cars)',0,5,'2')] %}
+    <label>{{ label }}<input type="number" name="{{ name }}" min="{{ lo }}" max="{{ hi }}" placeholder="e.g. {{ hint }}" value="{{ f.get(name, '') }}" required></label>
+    {% endfor %}
+    <label>Neighborhood<select name="Neighborhood" required><option value="">Choose one</option>
+    {% for v, t in [('Blmngtn','Bloomington Heights'),('Blueste','Bluestem'),('BrDale','Briardale'),('BrkSide','Brookside'),('ClearCr','Clear Creek'),('CollgCr','College Creek'),('Crawfor','Crawford'),('Edwards','Edwards'),('Gilbert','Gilbert'),('IDOTRR','Iowa DOT and Rail Road'),('MeadowV','Meadow Village'),('Mitchel','Mitchell'),('NAmes','North Ames'),('NPkVill','Northpark Villa'),('NWAmes','Northwest Ames'),('NoRidge','Northridge'),('NridgHt','Northridge Heights'),('OldTown','Old Town'),('SWISU','South & West of ISU'),('Sawyer','Sawyer'),('SawyerW','Sawyer West'),('Somerst','Somerset'),('StoneBr','Stone Brook'),('Timber','Timberland'),('Veenker','Veenker')] %}
+      <option value="{{ v }}" {% if f.get('Neighborhood') == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></label>
+    <label>House style<select name="HouseStyle" required><option value="">Choose one</option>
+    {% for v, t in [('1Story','1 story'),('1.5Fin','1.5 story, finished'),('1.5Unf','1.5 story, unfinished'),('2Story','2 story'),('2.5Fin','2.5 story, finished'),('2.5Unf','2.5 story, unfinished'),('SFoyer','Split foyer'),('SLvl','Split level')] %}
+      <option value="{{ v }}" {% if f.get('HouseStyle') == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">Estimate price</button>
+  </form>
+
+  <aside class="result" aria-live="polite">
+    <h2>Estimated price</h2>
+    {% if prediction is defined and prediction > 0 %}
+      <strong>${{ "{:,.0f}".format(prediction) }}</strong>
+      <p>Typical error on test homes was about $22,400, so treat this as a starting point.</p>
+    {% elif prediction is defined %}
+      <p>These details fall outside what the model can price. Check the values and try again.</p>
+    {% else %}
+      <p>Fill in the details and your estimate will appear here.</p>
+    {% endif %}
+  </aside>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <ol class="cols">
+    <li><h3>Describe the home</h3><p>Size, quality, age, garage, bathrooms, location and style.</p></li>
+    <li><h3>The model reads it</h3><p>Location and style are encoded into numbers, then combined with the rest.</p></li>
+    <li><h3>Get your estimate</h3><p>A linear regression returns a price in US dollars within moments.</p></li>
+  </ol>
+</section>
+
+<section id="about">
+  <h2>About the project</h2>
+  <p>HousePrice is an end-to-end machine learning project: data exploration, feature selection, model training, evaluation and a Flask web app. It uses the Kaggle House Prices dataset of 1,460 home sales, split 80% for training and 20% for testing.</p>
+  <dl class="cols">
+    <div><dt>0.83</dt><dd>R² on 292 test homes</dd></div>
+    <div><dt>$22.4k</dt><dd>Mean absolute error</dd></div>
+    <div><dt>0.78</dt><dd>Average 5-fold cross-validation R²</dd></div>
+  </dl>
+  <p>Using multiple features raised R² from 0.55 (living area alone) to 0.83. Built with Python, pandas, scikit-learn and Flask.</p>
+</section>
+
+<section id="faq">
+  <h2>Questions</h2>
+  <details><summary>Can I use it for homes in India?</summary><p>No. It learned only from sales in Ames, Iowa, so it cannot price homes elsewhere.</p></details>
+  <details><summary>Is this an official valuation?</summary><p>No. It is an educational estimate. Use a qualified appraiser for financial decisions.</p></details>
+  <details><summary>What affects the price most?</summary><p>In the data, overall quality and living area had the strongest link with sale price.</p></details>
+</section>
+</main>
+<footer>HousePrice · A machine learning project</footer>
+</body>
+</html>
